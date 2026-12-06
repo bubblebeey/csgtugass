@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Context Sensitive Grammar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--paper:#FFE9F1;--ink:#5A2A40;--muted:#94566F;--on:#5A2A40;--c0:#FFF1BE;--c1:#FFD6E4;--c2:#FFB5D0;--c3:#F78DB4;--line:#F4B3CB;--card:rgba(255,255,255,.84);--soft:#FFF0F5;--dot:#F7A3C5;--leaf:#9EDDB5;--shell:#FFFFFF;--b1:#FFC2D9;--b2:#FFA6C9;--b3:#FFD3E1;--sh:rgba(247,141,180,.22);
+--bg:linear-gradient(180deg,#FFC9DC 0,#fff 44px,#FFBBD4 96px,#FFF1A8 150px,#FFF9EC 206px,#FFC4D9 262px,#fff 318px,#FFF1A8 376px,#FFC9DC 440px);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 16px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.02rem/1.65 "Nunito",system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,var(--dot) 0 2.6px,transparent 3.2px) 0 0/40px 40px,radial-gradient(circle,var(--dot) 0 2.6px,transparent 3.2px) 20px 20px/40px 40px,var(--bg) 0 0/100% 440px}
+h1,h2,h3{font-family:"Fredoka","Nunito",system-ui,sans-serif;line-height:1.12;margin:0 0 .55em;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,5vw,3.6rem)}h2{font-size:clamp(1.6rem,3vw,2.1rem)}h3{font-size:1.2rem;font-weight:500}
+p{margin:0 0 1em;max-width:62ch}a{color:inherit}
+:focus-visible{outline:3px solid var(--c3);outline-offset:3px}
+svg{display:block;width:100%;height:auto}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;gap:24px;max-width:1520px;margin:0 auto;padding:20px}
+.side,.rail>div,.card,.stats>div{background:var(--card);border:2px solid #fff;border-radius:30px;box-shadow:0 10px 28px var(--sh)}
+.side{position:sticky;top:20px;align-self:start;height:calc(100vh - 40px);min-height:520px;display:flex;flex-direction:column;gap:18px;padding:24px 16px}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px;font:600 1.35rem/1 "Fredoka",sans-serif}
+.logo svg{width:38px;height:38px;flex:none}.logo b{display:block;color:var(--c3);filter:saturate(1.4) brightness(.85)}
+.nav{display:grid;gap:6px}
+.nav a{display:flex;gap:12px;align-items:center;padding:11px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--muted)}
+.nav a:hover{background:var(--soft)}
+.nav a.act{background:linear-gradient(90deg,var(--c2),var(--c1));color:var(--on);box-shadow:0 6px 14px var(--sh)}
+.ic{width:20px;height:20px;flex:none}
+.sidefoot{margin-top:auto;position:relative;padding-top:70px;text-align:center;font-size:.85rem;color:var(--muted)}
+.ib{overflow:visible}.sidefoot .ib{position:absolute;left:50%;top:-6px;width:84px;height:84px;margin-left:-42px}
+.main{min-width:0}
+.banner{position:relative;border-radius:40px;padding:48px 44px;margin-bottom:24px;background:linear-gradient(120deg,var(--b1),var(--b2) 55%,var(--b3));color:var(--on);display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;box-shadow:0 14px 34px var(--sh);scroll-margin-top:20px}
+.tag{display:inline-block;background:rgba(255,255,255,.7);color:#5A2A40;border-radius:999px;padding:4px 16px;font-weight:700;font-size:.9rem;margin-bottom:14px}
+.lead{font-size:1.12rem;max-width:44ch}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:10px 24px;border:2px solid #fff;background:#fff;color:#5A2A40}
+.btn.o{background:transparent;color:var(--on)}
+.mascot{width:100%;max-width:330px;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:visible}
+.mascot.hop{animation:hop .5s}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.mascot.hop{animation:none}html{scroll-behavior:auto}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px}
+.stats>div{display:flex;gap:14px;align-items:center;padding:16px 20px;position:relative}
+.stats svg{width:56px;height:56px;flex:none}
+.stats b{display:block;font:600 1.5rem/1.1 "Fredoka",sans-serif}.stats span{font-size:.92rem;color:var(--muted)}
+.card{position:relative;padding:34px;margin-bottom:24px;scroll-margin-top:20px}
+.orn{position:absolute;z-index:3;pointer-events:none;overflow:visible;width:80px;height:80px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.ink{color:var(--muted)}
+.ring{cursor:pointer;transition:opacity .25s}
+.ring text{fill:var(--on);font-family:"Fredoka",system-ui,sans-serif;pointer-events:none}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+button{font:700 .92rem "Nunito",system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer}
+button:hover{background:var(--soft)}
+button[aria-pressed="true"],button.on{background:var(--c3);border-color:var(--c3);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+.panel{background:var(--soft);border:2px solid var(--line);border-radius:24px;padding:20px 24px}.panel p:last-child{margin:0}
+code,.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.rule{display:inline-block;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:2px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.02rem;margin:2px 0}
+.tw{overflow-x:auto;margin-top:34px;border:2px solid var(--line);border-radius:24px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:13px 18px;vertical-align:top;border-bottom:2px solid var(--line)}tr:last-child td,tr:last-child th{border-bottom:0}
+th{font-family:"Fredoka",sans-serif;font-weight:600}
+thead th:nth-child(2){background:var(--c1);color:var(--on)}thead th:nth-child(3){background:var(--c2);color:var(--on)}thead th:nth-child(4){background:var(--c3);color:var(--on)}
+tbody th{background:var(--soft)}
+.pills{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.pills li{display:grid;grid-template-columns:18px 1fr;gap:14px;align-items:start}
+.pills i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:6px}
+.stage{background:var(--soft);border:2px solid var(--line);border-radius:26px;padding:26px 22px;margin-top:26px}
+.str{display:flex;flex-wrap:wrap;gap:6px;min-height:64px;align-items:center}
+.str span{display:inline-grid;place-items:center;width:46px;height:54px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:700 1.5rem ui-monospace,Menlo,Consolas,monospace}
+.str span.hl{background:var(--c3);color:var(--on)}.str span.cx{background:var(--ink);color:var(--paper)}.str span.nt{border-style:dashed}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem;color:var(--muted);margin:14px 0 0}
+.legend b{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-radius:5px;vertical-align:-2px;margin-right:6px}
+.trail{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;font:600 .92rem ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+.trail li+li::before{content:"⇒ ";color:var(--ink)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.note{margin:18px 0 0;min-height:3.4em}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.cols>div{border:2px solid var(--line);border-radius:24px;padding:18px 22px;background:var(--soft)}.cols p{margin:0;font-size:.98rem}
+.rail{position:sticky;top:20px;align-self:start;display:grid;gap:18px}
+.rail>div{padding:20px;position:relative}
+.rail h3{font-size:1.1rem;margin-bottom:12px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:20px;text-decoration:none;margin-bottom:8px;background:var(--soft)}
+.li:hover{background:var(--c1)}.li.hi{background:linear-gradient(90deg,var(--c2),var(--c1))}
+.li svg{width:40px;height:40px;flex:none}.li b{display:block;font-size:.92rem;line-height:1.2}.li small{color:var(--muted);font-size:.8rem}
+.msg{display:flex;gap:12px;align-items:flex-start;font-size:.92rem}.msg svg{width:44px;height:44px;flex:none}.msg p{margin:0}
+.fm{text-align:center;font:600 1.25rem ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border:2px dashed var(--line);border-radius:18px;padding:12px}
+footer{padding:10px 8px 30px;color:var(--muted);font-size:.9rem;text-align:center}
+.o1{width:92px;height:92px;right:40px;top:-34px}.o2{width:74px;height:74px;left:-26px;bottom:34px}.o3{width:66px;height:66px;right:-20px;bottom:-22px}.o4{width:46px;height:46px;left:48%;bottom:-18px}
+.o5{width:70px;height:70px;right:-16px;top:-26px}.o6{width:64px;height:64px;left:-22px;top:-24px}.o7{width:56px;height:56px;right:34px;bottom:-24px}.o8{width:72px;height:72px;right:-18px;top:-28px}.o9{width:52px;height:52px;left:-18px;bottom:-20px}.o10{width:90px;height:90px;right:-20px;bottom:-26px}.o11{width:54px;height:54px;right:96px;top:-26px}
+@media (max-width:1240px){.app{grid-template-columns:210px minmax(0,1fr)}.rail{position:static;grid-column:2;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@media (max-width:860px){.app{grid-template-columns:1fr;padding:14px}.side{position:static;height:auto;min-height:0;flex-direction:row;align-items:center;overflow-x:auto;padding:12px 14px;border-radius:26px}.logo span{display:none}.nav{display:flex}.nav a{white-space:nowrap;padding:9px 14px}.sidefoot{display:none}.rail{grid-column:1}
+.banner{grid-template-columns:1fr;padding:34px 26px}.stats,.grid2,.cols{grid-template-columns:1fr}.card{padding:24px 20px}.str span{width:38px;height:46px;font-size:1.25rem}.orn{transform:scale(.75)}}
+
+.vid video{display:block;width:100%;aspect-ratio:16/9;border:3px solid var(--line);border-radius:24px;background:var(--soft)}
+.vch{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.vch button{font:700 .9rem "Nunito",system-ui,sans-serif;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer}
+.vch button:hover,.vch button[aria-current="true"]{background:linear-gradient(90deg,var(--c2),var(--c1))}
+.by{margin:18px 0 0;font-size:.98rem;color:var(--muted)}.by b{color:var(--ink)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="fuzz" viewBox="0 0 200 200"></symbol><symbol id="face" viewBox="0 0 200 200"></symbol>
+<symbol id="berry" viewBox="0 0 100 100"><path d="M50 94C22 82 8 56 12 38c3-12 20-14 38-8 18-6 35-4 38 8 4 18-10 44-38 56z" fill="var(--sb,#FF8FA8)" stroke="var(--sd,#F2698C)" stroke-width="3" stroke-linejoin="round"/><g fill="#FFF3C4"><ellipse cx="34" cy="46" rx="2.8" ry="4.2"/><ellipse cx="50" cy="52" rx="2.8" ry="4.2"/><ellipse cx="66" cy="46" rx="2.8" ry="4.2"/><ellipse cx="40" cy="68" rx="2.8" ry="4.2"/><ellipse cx="60" cy="68" rx="2.8" ry="4.2"/><ellipse cx="50" cy="80" rx="2.8" ry="4.2"/></g><g fill="var(--leaf)" stroke="#6DBE8C" stroke-width="2"><ellipse cx="34" cy="28" rx="15" ry="6.5" transform="rotate(-22 34 28)"/><ellipse cx="66" cy="28" rx="15" ry="6.5" transform="rotate(22 66 28)"/><ellipse cx="50" cy="26" rx="6.5" ry="12"/></g><rect x="48" y="6" width="4" height="12" rx="2" fill="#6DBE8C"/></symbol></defs></svg>
+<div class="app">
+<aside class="side" aria-label="Navigasi"><div class="logo"><svg viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C" aria-hidden="true"><use href="#berry"/></svg><span>Berry<b>CSG</b></span></div><nav class="nav"><a href="#beranda" class="act"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9H3z"/></svg><span>Beranda</span></a><a href="#video"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/></svg><span>Video</span></a><a href="#apa"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4z"/><path d="M8 20V8"/></svg><span>Apa itu CSG</span></a><a href="#beda"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg><span>Perbedaan</span></a><a href="#aturan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span>Aturan produksi</span></a><a href="#lba"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M9 8v8M15 8v8"/></svg><span>Linear Bounded Automata</span></a></nav><div class="sidefoot"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFEBA6;--bd:#F8D56F;rotate:-6deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><span>Klik maskot di beranda, lalu lihat dia melompat</span></div></aside>
+<main class="main">
+<header class="banner" id="beranda"><svg class="orn o1" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:14deg" aria-hidden="true"><use href="#berry"/></svg><svg class="orn o2" viewBox="0 0 200 200" style="--bf:#FFC9DD;--bd:#F79DBF;rotate:-12deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><svg class="orn o3" viewBox="0 0 200 200" style="--bf:#FFFFFF;--bd:#F6CFDF;rotate:10deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><svg class="orn o4" viewBox="0 0 100 100" style="--sb:#FF7C94;--sd:#E85575;rotate:-18deg" aria-hidden="true"><use href="#berry"/></svg>
+<div><span class="tag">Tipe 1 · Hierarki Chomsky</span><h1>Context Sensitive Grammar</h1><p class="lead">Tata bahasa yang boleh melihat tetangga sebuah simbol sebelum menggantinya. Satu langkah di atas Context Free, satu langkah di bawah Turing Machine.</p><div class="btns"><a class="btn" href="#apa">Mulai belajar</a><a class="btn o" href="#aturan">Lihat penurunan</a></div><p class="by"><b>Berliana Mulya Putri</b> · NIM D121251096</p></div>
+<div><svg id="mascot" class="mascot" viewBox="0 -30 320 370" role="img" aria-label="Maskot bola berbulu pink yang menetas dari cangkang telur dan memakai topi pesta. Klik untuk membuatnya melompat.">
+<ellipse cx="160" cy="330" rx="112" ry="9" fill="#fff" opacity=".55"/>
+<use href="#fuzz" x="30" y="10" width="260" height="260" style="--bf:#FFEBA6;--bd:#F8D56F"/>
+<g id="mface" transform="translate(30 10) scale(1.3)"></g>
+<g transform="rotate(-18 108 40)"><polygon points="76,54 140,54 108,-12" fill="var(--c3)"/><path d="M96 32l4-4M112 20l-4 4M104 42l5-3M121 40l3-5M91 48l5-1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="108" cy="-14" r="9" fill="#fff" stroke="var(--line)" stroke-width="2"/></g>
+<path d="M40 200L70 232L92 198L122 238L150 204L180 240L206 200L236 232L262 198L280 215C290 300 230 335 160 335C90 335 30 300 40 200Z" fill="var(--shell)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>
+</svg></div></header>
+<div class="stats"><div><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFC9DD;--bd:#F79DBF;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><div><b>4</b><span>tingkat hierarki</span></div></div><div><svg class="ib" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:0deg" aria-hidden="true"><use href="#berry"/></svg><div><b>7</b><span>aturan produksi</span></div></div><div><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFEBA6;--bd:#F8D56F;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><div><b>O(n)</b><span>ruang pita LBA</span></div></div></div>
+<section class="card vid" id="video">
+  <h2>Tonton videonya</h2>
+  <p>Penjelasan singkat Context Sensitive Grammar bersama maskot, sekitar 8,5 menit. Pilih bab untuk langsung loncat.</p>
+  <video id="csgVideo" controls preload="metadata" playsinline poster="csg-poster.jpg" aria-label="Video animasi penjelasan Context Sensitive Grammar">
+    <source src="csg-video-web.mp4" type="video/mp4">
+    Browser kamu tidak mendukung video. <a href="csg-video-web.mp4">Unduh videonya</a>.
+  </video>
+  <ol class="vch" id="vch" aria-label="Bab video"></ol>
+</section>
+<section class="card" id="apa"><svg class="orn o5" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:12deg" aria-hidden="true"><use href="#berry"/></svg><svg class="orn o7" viewBox="0 0 200 200" style="--bf:#FFEBA6;--bd:#F8D56F;rotate:8deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg>
+  <div class="grid2">
+    <div>
+      <h2>Apa itu Context Sensitive Grammar?</h2>
+      <p>Context Sensitive Grammar (CSG) adalah tata bahasa Tipe 1 dalam hierarki Chomsky. Sebuah simbol non-terminal hanya boleh diganti jika ia berada di <b>konteks</b> yang tepat, yaitu simbol di kiri dan kanannya.</p>
+      <p>Bahasa yang dihasilkannya disebut Context Sensitive Language (CSL). Contoh klasiknya adalah <span class="m">aⁿbⁿcⁿ</span>: jumlah a, b, dan c harus sama. Tata bahasa lain yang lebih sederhana tidak mampu menghitung tiga hal sekaligus.</p>
+      <p><span class="rule">α A β → α γ β</span></p>
+      <p class="ink">dengan A non-terminal, γ tidak kosong, dan α, β string apa pun (boleh kosong). Karena γ tidak kosong, panjang string tidak pernah menyusut.</p>
+    </div>
+    <svg viewBox="0 0 360 300" role="img" aria-label="Ilustrasi: bola A di antara dua kerikil konteks α dan β diganti menjadi γ">
+<g font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="700" text-anchor="middle" fill="var(--ink)">
+<circle cx="66" cy="80" r="38" fill="var(--c0)" stroke="var(--line)" stroke-width="2"/><text x="66" y="91" font-size="30">α</text>
+<use href="#fuzz" x="128" y="28" width="104" height="104" style="--bf:var(--c1);--bd:var(--c2)"/><text x="180" y="92" font-size="32">A</text>
+<circle cx="294" cy="80" r="38" fill="var(--c0)" stroke="var(--line)" stroke-width="2"/><text x="294" y="91" font-size="30">β</text>
+<text x="66" y="140" font-size="13" font-weight="500" fill="var(--muted)" font-family="Hanken Grotesk,system-ui,sans-serif">konteks kiri</text>
+<text x="294" y="140" font-size="13" font-weight="500" fill="var(--muted)" font-family="Hanken Grotesk,system-ui,sans-serif">konteks kanan</text>
+<path d="M180 150v36" stroke="var(--c3)" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M169 176l11 12 11-12" stroke="var(--c3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="66" cy="240" r="38" fill="var(--c0)" stroke="var(--line)" stroke-width="2"/><text x="66" y="251" font-size="30">α</text>
+<use href="#fuzz" x="112" y="208" width="68" height="68" style="--bf:var(--c2);--bd:var(--c3)"/><use href="#fuzz" x="182" y="208" width="68" height="68" style="--bf:var(--c2);--bd:var(--c3)"/>
+<text x="181" y="248" font-size="26">γ</text>
+<circle cx="294" cy="240" r="38" fill="var(--c0)" stroke="var(--line)" stroke-width="2"/><text x="294" y="251" font-size="30">β</text>
+<text x="196" y="174" font-size="13" font-weight="500" fill="var(--muted)" text-anchor="start" font-family="Hanken Grotesk,system-ui,sans-serif">hanya jika α dan β cocok</text></g></svg>
+  </div>
+</section>
+<section class="card" id="beda"><svg class="orn o6" viewBox="0 0 200 200" style="--bf:#FFC9DD;--bd:#F79DBF;rotate:-10deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><svg class="orn o7" viewBox="0 0 100 100" style="--sb:#FF7C94;--sd:#E85575;rotate:-12deg" aria-hidden="true"><use href="#berry"/></svg>
+  <h2>Beda Regular, Context Free, dan Context Sensitive</h2>
+  <p>Hierarki Chomsky tersusun seperti lingkaran bersarang. Setiap tipe lebih kuat dari tipe di dalamnya. Klik sebuah lingkaran untuk melihat ringkasannya.</p>
+  <div class="grid2">
+    <div id="rings"></div>
+    <div>
+      <div class="chips" id="chips" role="group" aria-label="Pilih tipe"></div>
+      <div class="panel" id="info" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="tw" tabindex="0" role="region" aria-label="Tabel perbandingan">
+  <table>
+    <thead><tr><th></th><th>Regular (Tipe 3)</th><th>Context Free (Tipe 2)</th><th>Context Sensitive (Tipe 1)</th></tr></thead>
+    <tbody>
+      <tr><th>Bentuk aturan</th><td class="m">A → aB | a</td><td class="m">A → γ</td><td class="m">αAβ → αγβ</td></tr>
+      <tr><th>Ruas kiri</th><td>Satu non-terminal</td><td>Satu non-terminal</td><td>Non-terminal beserta konteksnya</td></tr>
+      <tr><th>Mesin pengenal</th><td>Finite Automaton</td><td>Pushdown Automaton</td><td>Linear Bounded Automaton</td></tr>
+      <tr><th>Memori</th><td>Tidak ada</td><td>Satu stack</td><td>Pita sepanjang input</td></tr>
+      <tr><th>Contoh bahasa</th><td class="m">(ab)*, a*b*</td><td class="m">aⁿbⁿ, kurung seimbang</td><td class="m">aⁿbⁿcⁿ, ww</td></tr>
+      <tr><th>Tidak sanggup</th><td>Menghitung (aⁿbⁿ)</td><td>Mencocokkan tiga hal (aⁿbⁿcⁿ)</td><td>Masalah berhenti (halting)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card" id="aturan"><svg class="orn o8" viewBox="0 0 200 200" style="--bf:#FFFFFF;--bd:#F6CFDF;rotate:12deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><svg class="orn o9" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:-14deg" aria-hidden="true"><use href="#berry"/></svg>
+  <h2>Bagaimana aturan produksi bekerja</h2>
+  <p>Pada Context Free, A selalu boleh diganti di mana pun ia muncul. Pada Context Sensitive, aturan <span class="rule">aB → ab</span> hanya berlaku bila B tepat di kanan a. Di sini α = a, A = B, β kosong, dan γ = b.</p>
+  <p>Tata bahasa di bawah menghasilkan <span class="m">aⁿbⁿcⁿ</span>:</p>
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div><p><span class="rule">S → aSBC</span><br><span class="rule">S → aBC</span></p><p class="ink" style="margin-top:8px">Menumbuhkan a, B, C dalam jumlah sama.</p></div>
+    <div><p><span class="rule">CB → BC</span></p><p class="ink" style="margin-top:8px">Mengurutkan: semua B di depan semua C.</p></div>
+    <div><p><span class="rule">aB → ab</span><br><span class="rule">bB → bb</span><br><span class="rule">bC → bc</span><br><span class="rule">cC → cc</span></p><p class="ink" style="margin-top:8px">Mengubah menjadi terminal, dari kiri ke kanan.</p></div>
+  </div>
+  <p class="ink" style="margin-top:20px">Catatan: <span class="m">CB → BC</span> memakai dua simbol di kiri. Ini bentuk non-contracting, dan setiap tata bahasa non-contracting dapat diubah menjadi bentuk <span class="m">αAβ → αγβ</span> yang setara.</p>
+
+  <div class="stage">
+    <h3>Turunan untuk aabbcc, langkah demi langkah</h3>
+    <div class="str" id="str" aria-live="polite"></div>
+    <p class="legend"><span><b style="background:var(--c1)"></b>diganti</span><span><b style="background:var(--c3)"></b>konteks</span><span><b style="border-style:dashed"></b>non-terminal</span></p>
+    <p class="note" id="note"></p>
+    <div class="ctl"><button id="prev">Mundur</button><button id="next">Maju</button><button id="reset">Ulang</button><span class="ink" id="count"></span></div>
+    <ol class="trail" id="trail" aria-label="Riwayat turunan"></ol>
+  </div>
+</section>
+<section class="card" id="lba"><svg class="orn o10" viewBox="0 0 200 200" style="--bf:#FFDCCB;--bd:#F8B89D;rotate:8deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><svg class="orn o11" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:16deg" aria-hidden="true"><use href="#berry"/></svg>
+  <div class="grid2" style="align-items:start">
+    <div>
+      <h2>Linear Bounded Automata</h2>
+      <p>Linear Bounded Automaton (LBA) adalah mesin pengenal untuk bahasa Context Sensitive. Ia mirip Turing Machine, tetapi kepalanya <b>tidak boleh keluar</b> dari bagian pita yang berisi input. Batasnya ditandai ⊢ di kiri dan ⊣ di kanan.</p>
+      <ul class="pills">
+        <li><i style="background:var(--c3)"></i><span>Memori hanya sebesar input, jadi ruang O(n).</span></li>
+        <li><i style="background:var(--c1)"></i><span>Bersifat nondeterministik. Apakah versi deterministiknya sama kuat masih menjadi masalah terbuka.</span></li>
+        <li><i style="background:var(--c2)"></i><span>Teorema Kuroda (1964): bahasa yang diterima LBA tepat sama dengan bahasa Context Sensitive.</span></li>
+      </ul>
+    </div>
+    <div>
+      <div id="tape"></div>
+      <div class="ctl"><button id="left">◀ Geser kiri</button><button id="right">Geser kanan ▶</button></div>
+      <p class="ink" id="tapeNote" style="margin-top:14px" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="cols">
+    <div><h3>Mengapa pas?</h3><p>Turunan CSG tidak pernah memendek. Untuk memeriksa string w, LBA cukup menelusuri turunan secara terbalik di dalam |w| sel.</p></div>
+    <div><h3>Cara kerja untuk aⁿbⁿcⁿ</h3><p>Tandai satu a, satu b, satu c, lalu ulangi. Jika semua sel sudah bertanda tepat bersamaan, input diterima.</p></div>
+    <div><h3>Apa yang bisa diputuskan?</h3><p>Apakah w ada di bahasa: bisa diputuskan. Apakah bahasanya kosong: tidak bisa diputuskan.</p></div>
+  </div>
+</section>
+<footer>Hierarki Chomsky: Regular ⊂ Context Free ⊂ Context Sensitive ⊂ Unrestricted.<br>Disusun oleh Berliana Mulya Putri · NIM D121251096</footer>
+</main>
+<aside class="rail" aria-label="Ringkasan"><div><svg class="orn o11" viewBox="0 0 100 100" style="--sb:#FF8FA8;--sd:#F2698C;rotate:10deg" aria-hidden="true"><use href="#berry"/></svg><h3>Peta hierarki</h3><a class="li" href="#beda" data-t="3"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFFFFF;--bd:#F6CFDF;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><span><b>Tipe 3 · Regular</b><small>Finite Automaton</small></span></a><a class="li" href="#beda" data-t="2"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFEBA6;--bd:#F8D56F;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><span><b>Tipe 2 · Context Free</b><small>Pushdown Automaton</small></span></a><a class="li hi" href="#beda" data-t="1"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFC9DD;--bd:#F79DBF;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><span><b>Tipe 1 · Context Sensitive</b><small>Linear Bounded Automaton</small></span></a><a class="li" href="#beda" data-t="0"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFDCCB;--bd:#F8B89D;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><span><b>Tipe 0 · Unrestricted</b><small>Turing Machine</small></span></a></div>
+<div><h3>Rumus inti</h3><div class="fm">αAβ → αγβ</div><p class="ink" style="margin:10px 0 0;font-size:.9rem">γ tidak boleh kosong, jadi string tidak pernah menyusut.</p></div>
+<div><h3>Catatan cepat</h3><div class="msg"><svg class="ib" viewBox="0 0 200 200" style="--bf:#FFC9DD;--bd:#F79DBF;rotate:0deg" aria-hidden="true"><use href="#fuzz"/><use href="#face"/></svg><p>Contoh khas CSG adalah <span class="m">aⁿbⁿcⁿ</span>: jumlah a, b, dan c selalu sama.</p></div></div></aside>
+</div>
+<script>
+(function(){
+var NAMES=["Unrestricted","Context Sensitive","Context Free","Regular"];
+var INFO=[
+ ["Tipe 0: Unrestricted","Aturan <span class=\"rule\">α → β</span> tanpa batasan selain α tidak kosong.","Mesin: Turing Machine. Contoh: himpunan program yang akhirnya berhenti."],
+ ["Tipe 1: Context Sensitive","Aturan <span class=\"rule\">αAβ → αγβ</span>. Penggantian bergantung pada konteks, panjang string tidak menyusut.","Mesin: Linear Bounded Automaton. Contoh: aⁿbⁿcⁿ."],
+ ["Tipe 2: Context Free","Aturan <span class=\"rule\">A → γ</span>. Penggantian tidak peduli konteks.","Mesin: Pushdown Automaton. Contoh: aⁿbⁿ dan kurung seimbang."],
+ ["Tipe 3: Regular","Aturan <span class=\"rule\">A → aB | a</span>. Satu terminal, paling banyak satu non-terminal.","Mesin: Finite Automaton. Contoh: (ab)* dan a*b*."]
+];
+var R=[150,112,76,40];
+function rings(el,active,click){
+ var h="<svg viewBox=\"0 0 320 320\" role=\"img\" aria-label=\"Empat lingkaran bersarang: Regular di dalam Context Free di dalam Context Sensitive di dalam Unrestricted\">";
+ R.forEach(function(r,i){
+  var cy=312-r,op=(active===null||active===i)?1:.35;
+  h+="<g class=\"ring\" data-i=\""+i+"\" opacity=\""+op+"\"><circle cx=\"160\" cy=\""+cy+"\" r=\""+r+"\" fill=\"var(--c"+i+")\" stroke=\"var(--line)\" stroke-width=\"2.5\"/>"+
+  "<text x=\"160\" y=\""+(cy-r+24)+"\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\">Tipe "+i+"</text>"+
+  "<text x=\"160\" y=\""+(cy-r+41)+"\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"500\">"+NAMES[i]+"</text></g>";
+ });
+ el.innerHTML=h+"</svg>";
+ if(click){el.querySelectorAll(".ring").forEach(function(g){g.addEventListener("click",function(){setType(+g.getAttribute("data-i"))})})}
+}
+var FACE='<ellipse cx="118" cy="88" rx="21" ry="25" fill="#fff"/><g class="pup"><circle cx="122" cy="92" r="9" fill="#5B2A2A"/><circle cx="125" cy="88" r="2.6" fill="#fff"/></g><circle cx="80" cy="98" r="4" fill="#5B2A2A"/><ellipse cx="74" cy="124" rx="9" ry="12" fill="#F27AA6"/>';
+(function(){
+ var n=26,r=82,c=100,d="",i,a,p,q,pts=[];
+ for(i=0;i<=n;i++){a=i/n*6.2832;pts.push([c+r*Math.cos(a),c+r*Math.sin(a)])}
+ d="M"+pts[0][0].toFixed(1)+" "+pts[0][1].toFixed(1);
+ for(i=1;i<=n;i++){a=(i-.5)/n*6.2832;q=[c+(r+11)*Math.cos(a),c+(r+11)*Math.sin(a)];d+="Q"+q[0].toFixed(1)+" "+q[1].toFixed(1)+" "+pts[i][0].toFixed(1)+" "+pts[i][1].toFixed(1)}
+ var poms=[-155,-115,-22,28].map(function(g){var t=g*Math.PI/180;return "<circle cx=\""+(c+82*Math.cos(t)).toFixed(1)+"\" cy=\""+(c+82*Math.sin(t)).toFixed(1)+"\" r=\"9\" fill=\"var(--bd,#F08DB0)\"/>"}).join("");
+ document.getElementById("fuzz").innerHTML=poms+"<path d=\""+d+"Z\" fill=\"var(--bf,#FFA3CC)\"/>";
+ document.getElementById("face").innerHTML=FACE;
+ document.getElementById("mface").innerHTML=FACE;
+ var m=document.getElementById("mascot"),pu=document.querySelector("#mface .pup");
+ document.addEventListener("pointermove",function(e){
+  var b=m.getBoundingClientRect(),ex=b.left+183/320*b.width,ey=b.top+154/370*b.height,dx=e.clientX-ex,dy=e.clientY-ey,dist=Math.min(1,Math.hypot(dx,dy)/260),an=Math.atan2(dy,dx);
+  pu.setAttribute("transform","translate("+(Math.cos(an)*dist*7).toFixed(1)+" "+(Math.sin(an)*dist*7).toFixed(1)+")")});
+ m.addEventListener("click",function(){m.classList.remove("hop");void m.getBoundingClientRect();m.classList.add("hop")});
+})();
+var ringsEl=document.getElementById("rings"),chips=document.getElementById("chips"),info=document.getElementById("info");
+NAMES.forEach(function(n,i){var b=document.createElement("button");b.textContent="Tipe "+i+" "+n;b.setAttribute("aria-pressed","false");b.addEventListener("click",function(){setType(i)});chips.appendChild(b)});
+function setType(i){
+ rings(ringsEl,i,true);
+ Array.prototype.forEach.call(chips.children,function(b,j){b.setAttribute("aria-pressed",j===i?"true":"false")});
+ var d=INFO[i];info.innerHTML="<h3>"+d[0]+"</h3><p>"+d[1]+"</p><p>"+d[2]+"</p>";
+}
+setType(1);window.setCSGType=setType;
+
+/* derivation stepper: s = string, hl = replaced range, cx = context range */
+var S=[
+ {s:"S",r:"Mulai dari simbol awal S.",hl:[0,1]},
+ {s:"aSBC",r:"S → aSBC. Satu a, satu B, satu C ditambahkan.",hl:[0,4]},
+ {s:"aaBCBC",r:"S → aBC. Rekursi berhenti, kini ada dua a, dua B, dua C.",hl:[1,4]},
+ {s:"aaBBCC",r:"CB → BC. Tukar C dan B supaya semua B berada sebelum semua C.",hl:[3,5]},
+ {s:"aabBCC",r:"aB → ab. B diganti b hanya karena di kirinya ada a (konteks).",hl:[2,3],cx:[1,2]},
+ {s:"aabbCC",r:"bB → bb. B berubah menjadi b karena di kirinya ada b.",hl:[3,4],cx:[2,3]},
+ {s:"aabbcC",r:"bC → bc. C pertama berubah menjadi c karena di kirinya ada b.",hl:[4,5],cx:[3,4]},
+ {s:"aabbcc",r:"cC → cc. Semua simbol sudah terminal: aabbcc dihasilkan.",hl:[5,6],cx:[4,5]}
+];
+var k=0,str=document.getElementById("str"),note=document.getElementById("note"),trail=document.getElementById("trail"),cnt=document.getElementById("count"),pv=document.getElementById("prev"),nx=document.getElementById("next");
+function draw(){
+ var st=S[k],h="";
+ for(var i=0;i<st.s.length;i++){
+  var c=st.s[i],cl=[];
+  if(k>0&&i>=st.hl[0]&&i<st.hl[1])cl.push("hl");
+  if(st.cx&&i>=st.cx[0]&&i<st.cx[1])cl.push("cx");
+  if(c===c.toUpperCase())cl.push("nt");
+  h+="<span class=\""+cl.join(" ")+"\">"+c+"</span>";
+ }
+ str.innerHTML=h;note.textContent=st.r;
+ trail.innerHTML=S.slice(0,k+1).map(function(x){return "<li>"+x.s+"</li>"}).join("");
+ cnt.textContent="Langkah "+k+" dari "+(S.length-1);
+ pv.disabled=k===0;nx.disabled=k===S.length-1;
+}
+pv.addEventListener("click",function(){if(k>0){k--;draw()}});
+nx.addEventListener("click",function(){if(k<S.length-1){k++;draw()}});
+document.getElementById("reset").addEventListener("click",function(){k=0;draw()});
+draw();
+
+/* LBA tape */
+var cells=["⊢","a","a","b","b","c","c","⊣"],h=1,tape=document.getElementById("tape"),tn=document.getElementById("tapeNote");
+function drawTape(){
+ var w=44,x0=14,s="<svg viewBox=\"0 0 380 230\" role=\"img\" aria-label=\"Pita LBA dengan kepala baca\">";
+ s+="<rect x=\"8\" y=\"108\" width=\"364\" height=\"60\" rx=\"14\" fill=\"var(--soft)\" stroke=\"var(--line)\" stroke-width=\"2.5\"/>";
+ cells.forEach(function(c,i){
+  var x=x0+i*w,wall=i===0||i===cells.length-1;
+  s+="<rect x=\""+(x+2)+"\" y=\"114\" width=\""+(w-4)+"\" height=\"48\" rx=\"8\" fill=\""+(wall?"var(--c1)":"var(--paper)")+"\" stroke=\"var(--line)\" stroke-width=\"2\""+(i===h?" style=\"stroke:var(--c3);stroke-width:4\"":"")+"/>"+
+  "<text x=\""+(x+w/2)+"\" y=\"146\" text-anchor=\"middle\" font-size=\"22\" font-weight=\"700\" font-family=\"ui-monospace,Menlo,Consolas,monospace\" fill=\"var(--ink)\">"+c+"</text>";
+ });
+ var hx=x0+h*w+w/2;
+ s+="<path d=\"M"+hx+" 108 l-14 -26 h28 z\" fill=\"var(--c3)\" stroke=\"var(--line)\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/>";
+ s+="<rect x=\"140\" y=\"14\" width=\"100\" height=\"50\" rx=\"14\" fill=\"var(--c2)\" stroke=\"var(--line)\" stroke-width=\"2.5\"/>"+
+    "<text x=\"190\" y=\"46\" text-anchor=\"middle\" font-size=\"18\" font-weight=\"700\" font-family=\"Bricolage Grotesque,system-ui,sans-serif\" fill=\"#4A1634\">kontrol q</text>"+
+    "<path d=\"M190 64 L"+hx+" 82\" stroke=\"var(--c3)\" stroke-width=\"2.5\" stroke-linecap=\"round\" fill=\"none\"/>";
+ s+="<text x=\"190\" y=\"206\" text-anchor=\"middle\" font-size=\"13\" fill=\"var(--muted)\" font-family=\"Hanken Grotesk,system-ui,sans-serif\">Pita dibatasi: kepala tidak bisa melewati ⊢ dan ⊣</text></svg>";
+ tape.innerHTML=s;
+ document.getElementById("left").disabled=h===0;
+ document.getElementById("right").disabled=h===cells.length-1;
+ tn.textContent="Kepala membaca sel "+h+": "+cells[h]+(h===0||h===cells.length-1?". Ini batas pita, kepala tidak boleh melewatinya.":".");
+}
+document.getElementById("left").addEventListener("click",function(){if(h>0){h--;drawTape()}});
+document.getElementById("right").addEventListener("click",function(){if(h<cells.length-1){h++;drawTape()}});
+drawTape();
+})();
+</script>
+<script>(function(){var L=[].slice.call(document.querySelectorAll(".nav a")),S=L.map(function(a){return document.querySelector(a.getAttribute("href"))});
+function on(){var k=0;S.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<200)k=i});L.forEach(function(a,i){a.classList.toggle("act",i===k)})}
+addEventListener("scroll",on,{passive:true});on();
+[].forEach.call(document.querySelectorAll("[data-t]"),function(a){a.addEventListener("click",function(){setTimeout(function(){if(window.setCSGType)window.setCSGType(+a.getAttribute("data-t"))},60)})})})();</script>
+<script>
+(function(){
+var v=document.getElementById('csgVideo'),box=document.getElementById('vch');if(!v||!box)return;
+var ch=[['Pembuka',0],['Hierarki Chomsky',34.6],['Apa itu CSG',77.8],['Regular',125.7],['Context Free',161.7],['aⁿbⁿcⁿ',197.5],['Ringkasan',239.1],['Aturan produksi',269.9],['Turunan aabbcc',330.4],['LBA',390],['CSG dan LBA',446.6],['Penutup',483.3]];
+ch.forEach(function(c){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=c[0];
+b.onclick=function(){v.currentTime=c[1];v.play()};li.appendChild(b);box.appendChild(li)});
+v.addEventListener('timeupdate',function(){var k=0;ch.forEach(function(c,i){if(v.currentTime>=c[1])k=i});
+[].forEach.call(box.querySelectorAll('button'),function(b,i){if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})});
+})();
+</script>
+</body>
+</html>
